@@ -1,0 +1,36 @@
+const API_BASE = "http://localhost:8080/api/tasks";
+
+export async function getTasks() {
+  const res = await fetch(API_BASE);
+  if (!res.ok) throw new Error("Failed to fetch tasks");
+  return res.json();
+}
+
+export async function createTask(task) {
+  // convert datetime-local value (yyyy-MM-ddTHH:mm) to backend expected format
+  if (task.deadline && task.deadline.length === 16) task.deadline = task.deadline + ":00";
+  const res = await fetch(API_BASE, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(task),
+  });
+  if (!res.ok) throw new Error("Create failed");
+  return res.json();
+}
+
+export async function updateTask(id, task) {
+  if (task.deadline && task.deadline.length === 16) task.deadline = task.deadline + ":00";
+  const res = await fetch(`${API_BASE}/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(task),
+  });
+  if (!res.ok) throw new Error("Update failed");
+  return res.json();
+}
+
+export async function deleteTask(id) {
+  const res = await fetch(`${API_BASE}/${id}`, { method: "DELETE" });
+  if (!res.ok && res.status !== 204) throw new Error("Delete failed");
+  return true;
+}

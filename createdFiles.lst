@@ -1,0 +1,11 @@
+com/example/smartstudy/service/TaskService.class
+com/example/smartstudy/security/SecurityConfig.class
+com/example/smartstudy/SmartStudyApplication.class
+com/example/smartstudy/model/User.class
+com/example/smartstudy/repository/UserRepository.class
+com/example/smartstudy/controller/AuthController.class
+com/example/smartstudy/repository/TaskRepository.class
+com/example/smartstudy/controller/UserController.class
+com/example/smartstudy/model/Task.class
+com/example/smartstudy/service/UserService.class
+com/example/smartstudy/controller/TaskController.class

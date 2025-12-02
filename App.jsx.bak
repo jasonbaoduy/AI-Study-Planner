@@ -1,0 +1,231 @@
+import React, { useEffect, useState } from "react";
+import Calendar from "react-calendar";
+import "react-calendar/dist/Calendar.css";
+
+function App() {
+  // ===== AUTH =====
+  const [user, setUser] = useState(null);
+  const [isRegister, setIsRegister] = useState(false);
+  const [auth, setAuth] = useState({ email: "", password: "" });
+
+  // ===== TASKS =====
+  const [tasks, setTasks] = useState([]);
+  const [newTask, setNewTask] = useState({
+    title: "",
+    category: "",
+    dueDate: "",
+    difficulty: "",
+  });
+  const [progress, setProgress] = useState({ total: 0, completed: 0 });
+
+  // ====== FETCH TASKS ======
+  useEffect(() => {
+    if (user) {
+      fetch("http://localhost:8080/api/tasks")
+        .then((res) => res.json())
+        .then((data) => {
+          setTasks(data);
+          updateProgress(data);
+        })
+        .catch((err) => console.error("Error fetching tasks:", err));
+    }
+  }, [user]);
+
+  // ===== AUTH (simulate backend) =====
+  const handleAuth = () => {
+    if (!auth.email || !auth.password) return alert("Fill in both fields.");
+    // In real app -> send POST /api/auth/login or /register
+    setUser({ email: auth.email });
+  };
+
+  const handleLogout = () => setUser(null);
+
+  // ===== ADD TASK =====
+  const handleAddTask = (e) => {
+    e.preventDefault();
+    if (!newTask.title || !newTask.dueDate || !newTask.difficulty)
+      return alert("Please fill in all required fields.");
+
+    const taskToAdd = { ...newTask, id: Date.now(), completed: false };
+    const updatedTasks = [...tasks, taskToAdd];
+    setTasks(updatedTasks);
+    updateProgress(updatedTasks);
+
+    // In real app -> POST to backend
+    fetch("http://localhost:8080/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(taskToAdd),
+    }).catch((err) => console.error("Error saving task:", err));
+
+    setNewTask({ title: "", category: "", dueDate: "", difficulty: "" });
+  };
+
+  // ===== EDIT TASK =====
+  const handleEditTask = (id) => {
+    const task = tasks.find((t) => t.id === id);
+    const newTitle = prompt("Edit title:", task.title);
+    if (!newTitle) return;
+    const updated = { ...task, title: newTitle };
+    const updatedTasks = tasks.map((t) => (t.id === id ? updated : t));
+    setTasks(updatedTasks);
+    updateProgress(updatedTasks);
+  };
+
+  // ===== MARK COMPLETE =====
+  const toggleComplete = (id) => {
+    const updatedTasks = tasks.map((t) =>
+      t.id === id ? { ...t, completed: !t.completed } : t
+    );
+    setTasks(updatedTasks);
+    updateProgress(updatedTasks);
+  };
+
+  // ===== SIMPLE AI STUDY PLANNER =====
+  const generatePlan = () => {
+    const sorted = [...tasks].sort((a, b) => {
+      const dateDiff =
+        new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+      const diffMap = { Easy: 1, Medium: 2, Hard: 3 };
+      const diffDiff = diffMap[b.difficulty] - diffMap[a.difficulty];
+      return dateDiff || diffDiff;
+    });
+    alert(
+      "AI Study Plan (sorted by urgency & difficulty):\n" +
+        sorted.map((t) => `• ${t.title} (${t.difficulty}) due ${t.dueDate}`).join("\n")
+    );
+  };
+
+  // ===== PROGRESS TRACKING =====
+  const updateProgress = (taskList) => {
+    const total = taskList.length;
+    const completed = taskList.filter((t) => t.completed).length;
+    setProgress({ total, completed });
+  };
+
+  // ===== UI =====
+  if (!user) {
+    return (
+      <div style={{ padding: "2rem", maxWidth: 400, margin: "auto" }}>
+        <h2>{isRegister ? "Register" : "Login"}</h2>
+        <input
+          type="email"
+          placeholder="Email"
+          value={auth.email}
+          onChange={(e) => setAuth({ ...auth, email: e.target.value })}
+          style={{ width: "100%", marginBottom: "0.5rem" }}
+        />
+        <input
+          type="password"
+          placeholder="Password"
+          value={auth.password}
+          onChange={(e) => setAuth({ ...auth, password: e.target.value })}
+          style={{ width: "100%", marginBottom: "0.5rem" }}
+        />
+        <button onClick={handleAuth} style={{ width: "100%" }}>
+          {isRegister ? "Register" : "Login"}
+        </button>
+        <p style={{ textAlign: "center", marginTop: "1rem" }}>
+          {isRegister ? "Have an account?" : "New user?"}{" "}
+          <button onClick={() => setIsRegister(!isRegister)}>
+            {isRegister ? "Login" : "Register"}
+          </button>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: "2rem", fontFamily: "Arial" }}>
+      <h1>SmartStudy Planner</h1>
+      <p>Welcome, {user.email}</p>
+      <button onClick={handleLogout}>Logout</button>
+
+      <hr />
+
+      <h2>Add Task</h2>
+      <form onSubmit={handleAddTask} style={{ marginBottom: "1rem" }}>
+        <input
+          type="text"
+          placeholder="Task title"
+          value={newTask.title}
+          onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
+          required
+        />
+        <input
+          type="text"
+          placeholder="Category"
+          value={newTask.category}
+          onChange={(e) => setNewTask({ ...newTask, category: e.target.value })}
+        />
+        <input
+          type="date"
+          value={newTask.dueDate}
+          onChange={(e) => setNewTask({ ...newTask, dueDate: e.target.value })}
+          required
+        />
+        <select
+          value={newTask.difficulty}
+          onChange={(e) =>
+            setNewTask({ ...newTask, difficulty: e.target.value })
+          }
+          required
+        >
+          <option value="">Select difficulty</option>
+          <option value="Easy">Easy</option>
+          <option value="Medium">Medium</option>
+          <option value="Hard">Hard</option>
+        </select>
+        <button type="submit">Add</button>
+      </form>
+
+      <h2>Your Tasks</h2>
+      <ul>
+        {tasks.map((task) => (
+          <li key={task.id}>
+            <input
+              type="checkbox"
+              checked={task.completed}
+              onChange={() => toggleComplete(task.id)}
+            />
+            <strong>{task.title}</strong> ({task.category || "General"}) — Due:{" "}
+            {task.dueDate || "N/A"} — Difficulty: {task.difficulty}
+            <button onClick={() => handleEditTask(task.id)}>Edit</button>
+          </li>
+        ))}
+      </ul>
+
+      <h3>
+        Progress: {progress.completed}/{progress.total} tasks completed
+      </h3>
+
+      <hr />
+
+      <h2>AI Study Planner</h2>
+      <button onClick={generatePlan}>Generate Plan</button>
+
+      <hr />
+
+      <h2>Calendar View</h2>
+      <Calendar
+        tileContent={({ date }) => {
+          const dayTasks = tasks.filter(
+            (t) => t.dueDate && new Date(t.dueDate).toDateString() === date.toDateString()
+          );
+          return (
+            <ul style={{ listStyle: "none", padding: 0 }}>
+              {dayTasks.map((t) => (
+                <li key={t.id} style={{ fontSize: "0.7rem" }}>
+                  {t.title}
+                </li>
+              ))}
+            </ul>
+          );
+        }}
+      />
+    </div>
+  );
+}
+
+export default App;
+
