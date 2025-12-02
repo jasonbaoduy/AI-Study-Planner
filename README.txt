@@ -35,6 +35,7 @@ Run frontend:
   cd smartstudy-frontend
   npm install
   npm start
+  npm run dev
 
 Notes:
 - JUnit 5 tests included for backend service (src/test/...)
